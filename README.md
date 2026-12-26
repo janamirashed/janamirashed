@@ -17,9 +17,7 @@
 <img src="assets/languages.svg" alt="Most used languages" width="100%">
 <img src="assets/contrib.svg" alt="Contribution graph for the past year" width="100%">
 <img src="assets/h-connect.svg" alt="Connect" width="100%">
-<a href="https://www.linkedin.com/in/jana-rashed/"><img src="assets/linkedin.svg" alt="LinkedIn" width="32%"></a>
-<a href="mailto:janarashed23010359@gmail.com"><img src="assets/email.svg" alt="Email" width="32%"></a>
-<a href="https://janamirashed.github.io/my-portfolio/"><img src="assets/portfolio.svg" alt="Portfolio" width="32%"></a>
+<a href="https://www.linkedin.com/in/jana-rashed/"><img src="assets/linkedin.svg" alt="LinkedIn" width="33%"></a><a href="mailto:janarashed23010359@gmail.com"><img src="assets/email.svg" alt="Email" width="34%"></a><a href="https://janamirashed.github.io/my-portfolio/"><img src="assets/portfolio.svg" alt="Portfolio" width="33%"></a>
 <img src="assets/footer.svg" alt="Pixel city skyline" width="100%">
 
 </div>
