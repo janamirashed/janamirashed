@@ -1,8 +1,9 @@
-"""Updates live GitHub stats inside assets/terminal.svg. Run daily by .github/workflows/stats.yml."""
+"""Updates live GitHub stats & contribution heatmap inside assets/terminal.svg. Run daily by .github/workflows/stats.yml."""
 import datetime, html, json, os, pathlib, re, urllib.request, xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TERMINAL_SVG = ROOT / 'assets' / 'terminal.svg'
+HEAT = ['#411734', '#7d2934', '#b84a39', '#e95420', '#ffd479']
 
 
 def replace_text_by_id(svg, elem_id, new_text):
@@ -19,9 +20,37 @@ def replace_text_by_id(svg, elem_id, new_text):
     return updated
 
 
+def render_heatmap(weeks, ox=24.0, oy=952.0, cell=12.5, gap=3.5, loop=24.0):
+    step = cell + gap
+    slice_weeks = weeks[-53:]
+    n_cols = max(1, len(slice_weeks))
+    top = max([n for w in slice_weeks for n in w] + [1])
+    cols = []
+    for wi, w in enumerate(slice_weeks):
+        x = ox + wi * step
+        rects = []
+        for di, n in enumerate(w):
+            lvl = 0 if n == 0 else min(4, 1 + int(n * 3.99 / top))
+            y = oy + di * step
+            rects.append(
+                f'<rect x="{x:.1f}" y="{y:.1f}" width="{cell:.1f}" height="{cell:.1f}" rx="2.5" fill="{HEAT[lvl]}"/>'
+            )
+        t_start = 8.8 + (wi / n_cols) * 2.4
+        t_full = min(22.9, t_start + 0.22)
+        k1 = f'{t_start / loop:.4f}'
+        k2 = f'{t_full / loop:.4f}'
+        anim = (
+            f'<animate attributeName="opacity" values="0.16;0.16;1;1;0.16" '
+            f'keyTimes="0;{k1};{k2};0.9667;1" dur="{loop:.1f}s" repeatCount="indefinite"/>'
+        )
+        cols.append(f'<g opacity="0.16">{"".join(rects)}{anim}</g>')
+    return ''.join(cols)
+
+
 def draw(d, svg_path=TERMINAL_SVG):
     svg = svg_path.read_text(encoding='utf-8')
-    total_contribs = sum(map(sum, d.get('weeks', [])))
+    weeks = d.get('weeks', [])
+    total_contribs = sum(map(sum, weeks))
     today_stamp = datetime.datetime.now(datetime.timezone.utc).strftime('%a %b %d %H:%M:%S %Y')
     values = {
         'stat-commits': d['commits'],
@@ -39,6 +68,19 @@ def draw(d, svg_path=TERMINAL_SVG):
     langs = [nm for nm, _ in d.get('languages', [])[:6]]
     for i, nm in enumerate(langs):
         svg = replace_text_by_id(svg, f'lang-{i}', nm)
+
+    # Update warm Ubuntu contribution heatmap grid
+    if weeks:
+        grid_svg = render_heatmap(weeks)
+        svg, count = re.subn(
+            r'(<!--CONTRIB_START-->).*?(<!--CONTRIB_END-->)',
+            lambda m: f'{m.group(1)}{grid_svg}{m.group(2)}',
+            svg,
+            count=1,
+            flags=re.S,
+        )
+        if count != 1:
+            raise ValueError(f'Expected 1 #contrib-grid group, found {count}')
 
     ET.fromstring(svg)
     svg_path.write_text(svg, encoding='utf-8')
